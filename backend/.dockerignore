@@ -1,0 +1,42 @@
+# ──────────────────────────────────────────────────────────────────────────────
+# .dockerignore — factory-flow (Spring Boot / Maven — multi-stage build)
+#
+# The Dockerfile now runs a full Maven build inside the builder stage,
+# so we DO need src/, pom.xml, mvnw, and .mvn/ in the build context.
+# We exclude everything else that isn't needed to build or run.
+# ──────────────────────────────────────────────────────────────────────────────
+
+# ── Maven build output (rebuilt inside Docker) ────────────────────────────────
+target/
+
+# ── Environment / Secrets ─────────────────────────────────────────────────────
+.env
+.env.*
+
+# ── IDE artefacts ─────────────────────────────────────────────────────────────
+.idea/
+*.iws
+*.iml
+*.ipr
+.vscode/
+.classpath
+.project
+.settings/
+
+# ── Version control ───────────────────────────────────────────────────────────
+.git/
+.gitignore
+.gitattributes
+
+# ── OS artefacts ─────────────────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# ── Logs ──────────────────────────────────────────────────────────────────────
+*.log
+logs/
+
+# ── Documentation & CI ────────────────────────────────────────────────────────
+*.md
+.github/
