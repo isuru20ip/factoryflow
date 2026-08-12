@@ -1,0 +1,99 @@
+# ──────────────────────────────────────────────────────────────────────────────
+# .gitignore — factory-flow (Spring Boot / Maven)
+# ──────────────────────────────────────────────────────────────────────────────
+
+# ── Spring Initializr generated files ────────────────────────────────────────
+HELP.md
+
+# ── Maven build output ────────────────────────────────────────────────────────
+target/
+!**/src/main/**/target/
+!**/src/test/**/target/
+
+# Maven wrapper binary (downloaded on first use, not source-controlled)
+.mvn/wrapper/maven-wrapper.jar
+
+# ── Compiled classes & generated sources ─────────────────────────────────────
+*.class
+*.jar
+*.war
+*.ear
+*.nar
+*.zip
+*.tar.gz
+*.rar
+
+# ── Logs ──────────────────────────────────────────────────────────────────────
+*.log
+logs/
+spring.log
+
+# ── Environment / Secrets ─────────────────────────────────────────────────────
+# .env contains real credentials — NEVER commit it.
+# Commit .env.example (the template) instead.
+.env
+*.env.local
+*.env.*.local
+
+# ── IDE — IntelliJ IDEA ───────────────────────────────────────────────────────
+.idea/
+*.iws
+*.iml
+*.ipr
+out/
+
+# ── IDE — Eclipse / STS ──────────────────────────────────────────────────────
+.apt_generated
+.classpath
+.factorypath
+.project
+.settings
+.springBeans
+.sts4-cache
+
+# ── IDE — NetBeans ───────────────────────────────────────────────────────────
+/nbproject/private/
+/nbbuild/
+/dist/
+/nbdist/
+/.nb-gradle/
+build/
+!**/src/main/**/build/
+!**/src/test/**/build/
+
+# ── IDE — VS Code ────────────────────────────────────────────────────────────
+.vscode/
+
+# ── OS artefacts ─────────────────────────────────────────────────────────────
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+
+# Windows
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# Linux
+*~
+
+# ── Docker local volumes ─────────────────────────────────────────────────────
+# Docker named volumes are managed by Docker; no local files to ignore here.
+# If you ever use bind mounts pointing to local directories, add them here.
+
+# ── Patch / diff files ───────────────────────────────────────────────────────
+*.patch
+*.diff
+
+# ── Spring Boot DevTools restart file ────────────────────────────────────────
+.spring-boot-devtools.properties
+
+# ── Test output / coverage reports ───────────────────────────────────────────
+/test-output/
+/jacoco.exec
+
+# ── Personal learning notes (local only, not committed) ───────────────────────
+notes/
