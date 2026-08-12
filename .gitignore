@@ -1,0 +1,81 @@
+# ──────────────────────────────────────────────────────────────────────────────
+# .gitignore — FactoryFlow Monorepo
+# Covers: Spring Boot (Maven), React/Vite (Node), Docker, IDE, OS
+# ──────────────────────────────────────────────────────────────────────────────
+
+# ── Secrets / Environment ─────────────────────────────────────────────────────
+# NEVER commit real credentials. Commit .env.example instead.
+.env
+*.env.local
+*.env.*.local
+
+# ── Java / Maven (backend/) ───────────────────────────────────────────────────
+backend/target/
+!backend/**/src/main/**/target/
+!backend/**/src/test/**/target/
+backend/.mvn/wrapper/maven-wrapper.jar
+*.class
+*.jar
+*.war
+*.ear
+*.nar
+
+# ── Node / Vite (frontend/) ───────────────────────────────────────────────────
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+frontend/coverage/
+
+# ── Logs ──────────────────────────────────────────────────────────────────────
+*.log
+logs/
+spring.log
+
+# ── IDE — IntelliJ IDEA ───────────────────────────────────────────────────────
+.idea/
+*.iws
+*.iml
+*.ipr
+out/
+
+# ── IDE — VS Code ────────────────────────────────────────────────────────────
+.vscode/
+
+# ── IDE — Eclipse / STS ──────────────────────────────────────────────────────
+.apt_generated
+.classpath
+.factorypath
+.project
+.settings
+.springBeans
+.sts4-cache
+
+# ── OS artefacts ─────────────────────────────────────────────────────────────
+# macOS
+.DS_Store
+.AppleDouble
+._*
+
+# Windows
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# Linux
+*~
+
+# ── Patch / diff files ───────────────────────────────────────────────────────
+*.patch
+*.diff
+
+# ── Spring Boot ───────────────────────────────────────────────────────────────
+.spring-boot-devtools.properties
+backend/HELP.md
+
+# ── Test output / coverage reports ───────────────────────────────────────────
+test-output/
+jacoco.exec
+
+# ── Personal learning notes ───────────────────────────────────────────────────
+notes/
