@@ -18,6 +18,7 @@ import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.web.servlet.NoHandlerFoundException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
@@ -289,6 +290,24 @@ public class GlobalExceptionHandler {
                 "data-integrity-violation",
                 "Data conflict",
                 "The request conflicts with the current state of the data.",
+                request
+        );
+
+        return ResponseEntity
+                .status(problem.getStatus())
+                .body(problem);
+    }
+
+    @ExceptionHandler(ObjectOptimisticLockingFailureException.class)
+    public ResponseEntity<ProblemDetail> handleOptimisticLockingFailure(
+            ObjectOptimisticLockingFailureException exception,
+            HttpServletRequest request
+    ) {
+        ProblemDetail problem = createProblemDetail(
+                HttpStatus.CONFLICT,
+                "data-concurrent-modification",
+                "Concurrent modification detected",
+                "The resource was modified by another transaction. Please retry your request.",
                 request
         );
 

@@ -6,6 +6,8 @@ import com.factoryflow.identity.dto.RegisterRequest;
 import com.factoryflow.identity.dto.TokenResponse;
 import com.factoryflow.identity.dto.UserResponse;
 
+import com.factoryflow.identity.dto.UpdateMeRequest;
+
 public interface AuthService {
 
     TokenResponse register(RegisterRequest request);
@@ -15,4 +17,6 @@ public interface AuthService {
     TokenResponse refresh(RefreshRequest request);
 
     UserResponse me(String username);
+
+    UserResponse updateMe(String username, UpdateMeRequest request);
 }

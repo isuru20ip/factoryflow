@@ -18,4 +18,6 @@ public interface OrderService {
     OrderResponse getOrder(UUID orderId, String username);
 
     Page<OrderResponse> listMyOrders(String username, Pageable pageable);
+
+    OrderResponse cancelOrder(UUID orderId, String username);
 }

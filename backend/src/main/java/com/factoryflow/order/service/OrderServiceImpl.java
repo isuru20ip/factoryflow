@@ -1,10 +1,6 @@
 package com.factoryflow.order.service;
 
-import com.factoryflow.catalog.entity.Inventory;
 import com.factoryflow.catalog.entity.Product;
-import com.factoryflow.catalog.entity.ProductPrice;
-import com.factoryflow.catalog.repository.InventoryRepository;
-import com.factoryflow.catalog.repository.ProductPriceRepository;
 import com.factoryflow.catalog.repository.ProductRepository;
 import com.factoryflow.common.service.CurrencyConversionService;
 import com.factoryflow.config.OrderProperties;
@@ -50,8 +46,8 @@ public class OrderServiceImpl implements OrderService {
 
     private final UserLoader userLoader;
     private final ProductRepository productRepository;
-    private final ProductPriceRepository productPriceRepository;
-    private final InventoryRepository inventoryRepository;
+    private final OrderItemBuilder orderItemBuilder;
+    private final OrderFeeCalculator orderFeeCalculator;
     private final OrderRepository orderRepository;
     private final OrderStatusHistoryRepository orderStatusHistoryRepository;
     private final CreditLineRepository creditLineRepository;
@@ -65,8 +61,8 @@ public class OrderServiceImpl implements OrderService {
     public OrderServiceImpl(
             UserLoader userLoader,
             ProductRepository productRepository,
-            ProductPriceRepository productPriceRepository,
-            InventoryRepository inventoryRepository,
+            OrderItemBuilder orderItemBuilder,
+            OrderFeeCalculator orderFeeCalculator,
             OrderRepository orderRepository,
             OrderStatusHistoryRepository orderStatusHistoryRepository,
             CreditLineRepository creditLineRepository,
@@ -79,8 +75,8 @@ public class OrderServiceImpl implements OrderService {
     ) {
         this.userLoader = userLoader;
         this.productRepository = productRepository;
-        this.productPriceRepository = productPriceRepository;
-        this.inventoryRepository = inventoryRepository;
+        this.orderItemBuilder = orderItemBuilder;
+        this.orderFeeCalculator = orderFeeCalculator;
         this.orderRepository = orderRepository;
         this.orderStatusHistoryRepository = orderStatusHistoryRepository;
         this.creditLineRepository = creditLineRepository;
@@ -127,50 +123,10 @@ public class OrderServiceImpl implements OrderService {
     public OrderResponse placeOrder(PlaceOrderRequest request, String username) {
         User buyer = userLoader.getActiveUser(username);
 
-        List<OrderItem> orderItems = new ArrayList<>();
-        long subtotal = 0L;
+        List<OrderItem> orderItems = orderItemBuilder.buildAndReserveItems(request.items(), request.currency());
+        long subtotal = orderItems.stream().mapToLong(OrderItem::getLineTotalMinor).sum();
 
-        for (OrderItemRequest itemRequest : request.items()) {
-            Product product = productRepository.findById(itemRequest.productId())
-                    .orElseThrow(() -> new ResourceNotFoundException(
-                            "Product not found."
-                    ));
-
-            if (!product.isActive()) {
-                throw new BadRequestException(
-                        "Product " + product.getSku() + " is not active."
-                        );
-            }
-
-            ProductPrice price = productPriceRepository
-                    .findByProduct_IdAndCurrencyAndActiveTrue(product.getId(), request.currency())
-                    .orElseThrow(() -> new ResourceNotFoundException(
-                            "No active price found for product " + product.getSku()
-                                    + " in currency " + request.currency() + "."
-                    ));
-
-            Inventory inventory = inventoryRepository
-                    .findByProduct_Id(product.getId())
-                    .orElseThrow(() -> new ResourceNotFoundException(
-                            "Inventory is not configured for product " + product.getSku() + "."
-                    ));
-
-            inventory.reserve(itemRequest.quantity());
-
-            OrderItem orderItem = OrderItem.create(
-                    product.getId(),
-                    product.getSku(),
-                    product.getName(),
-                    itemRequest.quantity(),
-                    price.getUnitPriceMinor(),
-                    request.currency()
-            );
-
-            orderItems.add(orderItem);
-            subtotal += orderItem.getLineTotalMinor();
-        }
-
-        long fee = calculateFee(request.orderType(), subtotal);
+        long fee = orderFeeCalculator.calculateFee(request.orderType(), subtotal, orderProperties.fastTrackFeeBasisPoints());
         long discount = 0L;
         long tax = 0L;
         long total = subtotal + fee + tax - discount;
@@ -319,14 +275,43 @@ public class OrderServiceImpl implements OrderService {
                 .map(order -> toResponse(order, null));
     }
 
-    private long calculateFee(OrderType orderType, long subtotal) {
-        if (orderType != OrderType.FAST_TRACK) {
-            return 0L;
+    @Override
+    public OrderResponse cancelOrder(UUID orderId, String username) {
+        User buyer = userLoader.getActiveUser(username);
+
+        Order order = orderRepository.findById(orderId)
+                .orElseThrow(() -> new ResourceNotFoundException("Order not found."));
+
+        if (!order.getBuyerId().equals(buyer.getId())) {
+            throw new AccessDeniedException("You do not have access to this order.");
         }
 
-        long basisPoints = orderProperties.fastTrackFeeBasisPoints();
+        if (order.getStatus() != OrderStatus.ORDER_PLACED
+                && order.getStatus() != OrderStatus.CREDIT_PENDING) {
+            throw new ConflictException(
+                    "Order cannot be cancelled in its current status: " + order.getStatus() + "." +
+                    " Only orders in ORDER_PLACED or CREDIT_PENDING status can be cancelled."
+            );
+        }
 
-        return (subtotal * basisPoints + 5000L) / 10_000L;
+        OrderStatus previousStatus = order.getStatus();
+        order.transitionTo(OrderStatus.CANCELLED);
+        orderRepository.save(order);
+
+        orderStatusHistoryRepository.save(
+                OrderStatusHistory.create(
+                        order.getId(),
+                        previousStatus,
+                        OrderStatus.CANCELLED,
+                        buyer.getId(),
+                        "Order cancelled by buyer."
+                )
+        );
+
+        // Release reserved inventory
+        orderItemBuilder.releaseReservedInventory(order);
+
+        return toResponse(order, null);
     }
 
     private String generateUniqueOrderNumber() {

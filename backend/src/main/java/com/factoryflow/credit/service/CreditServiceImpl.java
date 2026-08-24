@@ -1,6 +1,5 @@
 package com.factoryflow.credit.service;
 
-import com.factoryflow.catalog.repository.InventoryRepository;
 import com.factoryflow.credit.dto.CreditRequestResponse;
 import com.factoryflow.credit.dto.CreateCreditRequestRequest;
 import com.factoryflow.credit.entity.CreditLine;
@@ -18,10 +17,9 @@ import com.factoryflow.order.entity.OrderStatus;
 import com.factoryflow.order.entity.OrderStatusHistory;
 import com.factoryflow.order.repository.OrderRepository;
 import com.factoryflow.order.repository.OrderStatusHistoryRepository;
-import com.factoryflow.scheduling.entity.ProductionJob;
-import com.factoryflow.scheduling.entity.ProductionJobStatus;
-import com.factoryflow.scheduling.repository.ProductionJobRepository;
-import com.factoryflow.scheduling.service.ProductionScheduler;
+import com.factoryflow.credit.event.CreditRequestApprovedEvent;
+import com.factoryflow.credit.event.CreditRequestRejectedEvent;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -38,9 +36,7 @@ public class CreditServiceImpl implements CreditService {
     private final CreditLineRepository creditLineRepository;
     private final OrderRepository orderRepository;
     private final OrderStatusHistoryRepository orderStatusHistoryRepository;
-    private final InventoryRepository inventoryRepository;
-    private final ProductionJobRepository productionJobRepository;
-    private final ProductionScheduler productionScheduler;
+    private final ApplicationEventPublisher eventPublisher;
 
     public CreditServiceImpl(
             UserLoader userLoader,
@@ -48,18 +44,14 @@ public class CreditServiceImpl implements CreditService {
             CreditLineRepository creditLineRepository,
             OrderRepository orderRepository,
             OrderStatusHistoryRepository orderStatusHistoryRepository,
-            InventoryRepository inventoryRepository,
-            ProductionJobRepository productionJobRepository,
-            ProductionScheduler productionScheduler
+            ApplicationEventPublisher eventPublisher
     ) {
         this.userLoader = userLoader;
         this.creditRequestRepository = creditRequestRepository;
         this.creditLineRepository = creditLineRepository;
         this.orderRepository = orderRepository;
         this.orderStatusHistoryRepository = orderStatusHistoryRepository;
-        this.inventoryRepository = inventoryRepository;
-        this.productionJobRepository = productionJobRepository;
-        this.productionScheduler = productionScheduler;
+        this.eventPublisher = eventPublisher;
     }
 
     @Override
@@ -118,7 +110,6 @@ public class CreditServiceImpl implements CreditService {
                 ));
 
         creditLine.activate();
-        creditLine.increaseLimit(creditRequest.getRequestedAmountMinor());
         creditLineRepository.save(creditLine);
 
         if (creditRequest.getOrderId() != null) {
@@ -130,7 +121,7 @@ public class CreditServiceImpl implements CreditService {
                     throw new ConflictException("Credit line currency does not match order currency.");
                 }
 
-                creditLine.reserve(order.getTotalAmountMinor());
+                creditLine.forceReserve(order.getTotalAmountMinor());
                 creditLineRepository.save(creditLine);
 
                 order.transitionTo(OrderStatus.QUEUED_IN_PRODUCTION);
@@ -146,7 +137,7 @@ public class CreditServiceImpl implements CreditService {
                         )
                 );
 
-                productionScheduler.schedule(order);
+                eventPublisher.publishEvent(new CreditRequestApprovedEvent(order.getId(), manager.getId()));
             }
         }
 
@@ -171,15 +162,7 @@ public class CreditServiceImpl implements CreditService {
                     .orElseThrow(() -> new ResourceNotFoundException("Linked order not found."));
 
             if (order.getStatus() == OrderStatus.CREDIT_PENDING) {
-                releaseInventory(order);
-
-                productionJobRepository.findByOrderId(order.getId())
-                        .ifPresent(job -> {
-                            if (job.getStatus() != ProductionJobStatus.COMPLETED) {
-                                job.cancel();
-                                productionJobRepository.save(job);
-                            }
-                        });
+                eventPublisher.publishEvent(new CreditRequestRejectedEvent(order.getId(), manager.getId()));
 
                 order.transitionTo(OrderStatus.CANCELLED);
                 orderRepository.save(order);
@@ -197,13 +180,6 @@ public class CreditServiceImpl implements CreditService {
         }
 
         return toResponse(creditRequestRepository.save(creditRequest));
-    }
-
-    private void releaseInventory(Order order) {
-        order.getItems().forEach(item ->
-                inventoryRepository.findByProduct_Id(item.getProductId())
-                        .ifPresent(inventory -> inventory.release(item.getQuantity()))
-        );
     }
 
     @Override

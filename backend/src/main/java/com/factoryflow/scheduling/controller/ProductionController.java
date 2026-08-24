@@ -3,6 +3,7 @@ package com.factoryflow.scheduling.controller;
 import com.factoryflow.fulfillment.dto.FulfillmentOrderResponse;
 import com.factoryflow.scheduling.dto.ProductionJobResponse;
 import com.factoryflow.scheduling.service.ProductionService;
+import com.factoryflow.security.SecurityRoles;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -23,7 +24,7 @@ public class ProductionController {
     }
 
     @PostMapping("/{orderId}/start")
-    @PreAuthorize("hasAnyRole('MANAGER', 'OWNER')")
+    @PreAuthorize(SecurityRoles.IS_STAFF)
     public ProductionJobResponse start(
             @PathVariable UUID orderId,
             Authentication authentication
@@ -32,7 +33,7 @@ public class ProductionController {
     }
 
     @PostMapping("/{orderId}/complete")
-    @PreAuthorize("hasAnyRole('MANAGER', 'OWNER')")
+    @PreAuthorize(SecurityRoles.IS_STAFF)
     public FulfillmentOrderResponse complete(
             @PathVariable UUID orderId,
             Authentication authentication

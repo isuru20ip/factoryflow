@@ -1,5 +1,6 @@
 package com.factoryflow.catalog.dto;
 
+import java.util.List;
 import java.util.UUID;
 
 public record ProductResponse(
@@ -7,6 +8,8 @@ public record ProductResponse(
         String sku,
         String name,
         String description,
-        boolean active
+        boolean active,
+        String imageUrl,
+        List<ProductPriceResponse> prices
 ) {
 }

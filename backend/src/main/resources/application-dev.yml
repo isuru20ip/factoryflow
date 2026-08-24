@@ -1,0 +1,13 @@
+# application-dev.yml — Developer profile overrides
+# Active when: SPRING_PROFILES_ACTIVE=dev
+
+# Example for future: when seed files are moved to db/seed/:
+# spring:
+#   flyway:
+#     locations:
+#       - classpath:db/migration
+#       - classpath:db/seed
+
+logging:
+  level:
+    com.factoryflow: DEBUG

@@ -57,7 +57,7 @@ services:
       SPRING_DATA_REDIS_HOST:     redis
       SPRING_DATA_REDIS_PORT:     6379
       # JWT signing key
-      APP_JWT_SECRET:             ${APP_JWT_SECRET:-FactoryFlowLocalDevelopmentOnlySecretKeyMustBeAtLeast256BitsLong!}
+      APP_JWT_SECRET:             ${APP_JWT_SECRET:?APP_JWT_SECRET env var is required}
       # CORS — allow Nginx origin (port 80) and local dev origins
       APP_CORS_ORIGINS:           "http://localhost,http://localhost:5173,http://localhost:3000"
       # Seed demo data on first start

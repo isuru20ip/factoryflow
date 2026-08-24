@@ -1,9 +1,10 @@
 package com.factoryflow.security;
 
-import com.factoryflow.identity.repository.UserRepository;
+import com.factoryflow.exception.UnauthorizedException;
+import com.factoryflow.identity.entity.User;
+import com.factoryflow.identity.service.UserLoader;
 import org.springframework.security.authentication.DisabledException;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
-import org.springframework.security.core.userdetails.User;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
@@ -12,23 +13,29 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
+/**
+ * Spring Security {@link UserDetailsService} implementation.
+ * Delegates user lookup and active-status checks to {@link UserLoader}
+ * to avoid duplicating repository access logic.
+ */
 @Service
 public class DatabaseUserDetailsService implements UserDetailsService {
 
-    private final UserRepository userRepository;
+    private final UserLoader userLoader;
 
-    public DatabaseUserDetailsService(UserRepository userRepository) {
-        this.userRepository = userRepository;
+    public DatabaseUserDetailsService(UserLoader userLoader) {
+        this.userLoader = userLoader;
     }
 
     @Override
     @Transactional(readOnly = true)
     public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
-        com.factoryflow.identity.entity.User user = userRepository.findByUsername(username)
-                .orElseThrow(() -> new UsernameNotFoundException("User not found."));
-
-        if (!user.isActive()) {
-            throw new DisabledException("User account is disabled.");
+        User user;
+        try {
+            user = userLoader.getActiveUser(username);
+        } catch (UnauthorizedException ex) {
+            // UsernameNotFoundException is required by the UserDetailsService contract
+            throw new UsernameNotFoundException(ex.getMessage(), ex);
         }
 
         List<SimpleGrantedAuthority> authorities = user.getRoles()
@@ -36,7 +43,8 @@ public class DatabaseUserDetailsService implements UserDetailsService {
                 .map(role -> new SimpleGrantedAuthority("ROLE_" + role.getName().name()))
                 .toList();
 
-        return User.withUsername(user.getUsername())
+        return org.springframework.security.core.userdetails.User
+                .withUsername(user.getUsername())
                 .password(user.getPasswordHash())
                 .disabled(!user.isActive())
                 .accountExpired(false)

@@ -83,7 +83,18 @@ public class ProductPrice extends BaseAuditableEntity {
         return unitPriceMinor;
     }
 
+    public void setUnitPriceMinor(long unitPriceMinor) {
+        if (unitPriceMinor < 0) {
+            throw new IllegalArgumentException("Unit price must be non-negative.");
+        }
+        this.unitPriceMinor = unitPriceMinor;
+    }
+
     public boolean isActive() {
         return active;
+    }
+
+    public void setActive(boolean active) {
+        this.active = active;
     }
 }

@@ -1,103 +1,96 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '../context/AuthContext';
-import { ShoppingCart, Package } from 'lucide-react';
+import { useToast } from '../context/ToastContext';
+import { api } from '../lib/api';
+import type { OrderResponse, ProductResponse } from '../lib/types';
+import { ShoppingCart } from 'lucide-react';
+import { OrderPlacementForm } from '../components/features/buyer/OrderPlacementForm';
+import { BuyerOrdersTable } from '../components/features/buyer/BuyerOrdersTable';
 
 export default function BuyerDashboard() {
-  const [products, setProducts] = useState<any[]>([]);
-  const [orders, setOrders] = useState<any[]>([]);
-  const { token } = useAuth();
+  useAuth();
+  const { showToast } = useToast();
 
-  useEffect(() => {
-    fetch('/api/v1/products', {
-      headers: { Authorization: `Bearer ${token}` }
-    }).then(r => r.json()).then(setProducts);
+  // Catalog
+  const [products, setProducts] = useState<ProductResponse[]>([]);
+  const [catalogPage, setCatalogPage] = useState(0);
+  const [catalogTotalPages, setCatalogTotalPages] = useState(0);
+  const [catalogTotalElements, setCatalogTotalElements] = useState(0);
+  const [productsLoading, setProductsLoading] = useState(true);
 
-    fetch('/api/v1/orders/my', {
-      headers: { Authorization: `Bearer ${token}` }
-    }).then(r => r.json()).then(data => setOrders(data.content || []));
-  }, [token]);
+  // Orders list
+  const [orders, setOrders] = useState<OrderResponse[]>([]);
+  const [page, setPage] = useState(0);
+  const [totalPages, setTotalPages] = useState(0);
+  const [totalElements, setTotalElements] = useState(0);
+  const [ordersLoading, setOrdersLoading] = useState(true);
 
-  const placeOrder = async (productId: string) => {
-    await fetch('/api/v1/orders', {
-      method: 'POST',
-      headers: { 
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${token}`
-      },
-      body: JSON.stringify({
-        orderType: 'STANDARD',
-        paymentMethod: 'CREDIT_LINE',
-        currency: 'USD',
-        items: [{ productId, quantity: 100 }]
-      })
-    });
-    
-    // Refresh orders
-    const res = await fetch('/api/v1/orders/my', { headers: { Authorization: `Bearer ${token}` } });
-    const data = await res.json();
-    setOrders(data.content || []);
+  // ── Load Catalog ──────────────────────────────────────
+  const loadProducts = useCallback(async (p: number) => {
+    setProductsLoading(true);
+    try {
+      const data = await api.getProducts(p, 10);
+      setProducts(data.content);
+      setCatalogTotalPages(data.totalPages);
+      setCatalogTotalElements(data.totalElements);
+    } catch {
+      showToast('Failed to load products.', 'error');
+    } finally {
+      setProductsLoading(false);
+    }
+  }, [showToast]);
+
+  useEffect(() => { loadProducts(catalogPage); }, [catalogPage, loadProducts]);
+
+  // ── Load orders ───────────────────────────────────────
+  const loadOrders = useCallback(async (p: number) => {
+    setOrdersLoading(true);
+    try {
+      const data = await api.myOrders(p, 8);
+      setOrders(data.content);
+      setTotalPages(data.totalPages);
+      setTotalElements(data.totalElements);
+    } catch {
+      showToast('Failed to load orders.', 'error');
+    } finally {
+      setOrdersLoading(false);
+    }
+  }, [showToast]);
+
+  useEffect(() => { loadOrders(page); }, [page, loadOrders]);
+
+  const handleOrderPlaced = () => {
+    loadOrders(0);
+    setPage(0);
   };
 
   return (
     <div>
-      <h2 style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '2rem' }}>
-        <ShoppingCart /> Buyer Dashboard
-      </h2>
-      
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '2rem' }}>
-        <div className="card">
-          <h3>Catalog</h3>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', marginTop: '1rem' }}>
-            {products.map(p => (
-              <div key={p.id} style={{ padding: '1rem', background: '#1f1f1f', borderRadius: '8px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <div>
-                  <strong>{p.name}</strong> ({p.sku})
-                  <div style={{ fontSize: '0.9rem', color: '#888' }}>{p.description}</div>
-                </div>
-                <button className="btn" onClick={() => placeOrder(p.id)}>Order 100</button>
-              </div>
-            ))}
-          </div>
-        </div>
+      <div className="page-header">
+        <h2><ShoppingCart size={20} /> Buyer Dashboard</h2>
+        <p>Browse products, place orders, and track your history.</p>
+      </div>
 
-        <div className="card">
-          <h3>My Orders</h3>
-          <table style={{ marginTop: '1rem' }}>
-            <thead>
-              <tr>
-                <th>Order Number</th>
-                <th>Status</th>
-                <th>Total</th>
-              </tr>
-            </thead>
-            <tbody>
-              {orders.map(o => (
-                <tr key={o.id}>
-                  <td>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                      <Package size={16} />
-                      {o.orderNumber}
-                    </div>
-                  </td>
-                  <td>
-                    <span style={{ 
-                      padding: '0.25rem 0.5rem', 
-                      borderRadius: '4px', 
-                      fontSize: '0.8rem',
-                      background: o.status === 'CREDIT_PENDING' ? '#854d0e' : '#166534'
-                    }}>
-                      {o.status}
-                    </span>
-                  </td>
-                  <td>{(o.totalAmountMinor / 100).toFixed(2)} {o.currency}</td>
-                </tr>
-              ))}
-              {orders.length === 0 && (
-                <tr><td colSpan={3} style={{ textAlign: 'center', color: '#888' }}>No orders found</td></tr>
-              )}
-            </tbody>
-          </table>
-        </div>
+      <div className="grid-2" style={{ alignItems: 'start' }}>
+        <OrderPlacementForm 
+          products={products}
+          productsLoading={productsLoading}
+          catalogPage={catalogPage}
+          catalogTotalPages={catalogTotalPages}
+          catalogTotalElements={catalogTotalElements}
+          setCatalogPage={setCatalogPage}
+          onOrderPlaced={handleOrderPlaced}
+        />
+
+        <BuyerOrdersTable 
+          orders={orders}
+          ordersLoading={ordersLoading}
+          page={page}
+          totalPages={totalPages}
+          totalElements={totalElements}
+          setPage={setPage}
+          loadOrders={loadOrders}
+        />
       </div>
     </div>
   );

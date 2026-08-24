@@ -9,6 +9,7 @@ import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
+import com.factoryflow.security.SecurityRoles;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -32,7 +33,7 @@ public class OrderController {
     }
 
     @PostMapping("/estimate")
-    @PreAuthorize("hasAnyRole('BUYER_LOCAL', 'BUYER_OVERSEAS')")
+    @PreAuthorize(SecurityRoles.IS_BUYER)
     public LeadTimeEstimateResponse estimate(
             @Valid @RequestBody EstimateOrderRequest request,
             Authentication authentication
@@ -41,7 +42,7 @@ public class OrderController {
     }
 
     @PostMapping
-    @PreAuthorize("hasAnyRole('BUYER_LOCAL', 'BUYER_OVERSEAS')")
+    @PreAuthorize(SecurityRoles.IS_BUYER)
     @ResponseStatus(HttpStatus.CREATED)
     public OrderResponse placeOrder(
             @Valid @RequestBody PlaceOrderRequest request,
@@ -60,8 +61,17 @@ public class OrderController {
     }
 
     @GetMapping("/my")
-    @PreAuthorize("hasAnyRole('BUYER_LOCAL', 'BUYER_OVERSEAS')")
+    @PreAuthorize(SecurityRoles.IS_BUYER)
     public Page<OrderResponse> myOrders(Authentication authentication, Pageable pageable) {
         return orderService.listMyOrders(authentication.getName(), pageable);
+    }
+
+    @PostMapping("/{orderId}/cancel")
+    @PreAuthorize(SecurityRoles.IS_BUYER)
+    public OrderResponse cancel(
+            @PathVariable UUID orderId,
+            Authentication authentication
+    ) {
+        return orderService.cancelOrder(orderId, authentication.getName());
     }
 }

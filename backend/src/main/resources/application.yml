@@ -22,6 +22,10 @@ spring:
     enabled: true
     baseline-on-migrate: true
     locations: classpath:db/migration
+    # NOTE: V10 and V11 are demo seed data. For production deployments,
+    # remove these files from db/migration and gate them in a dev-only profile.
+    # Run: spring.flyway.locations=classpath:db/migration,classpath:db/seed
+    # in application-dev.yml after cleaning the database.
 
   data:
     redis:
@@ -35,7 +39,7 @@ app:
   seed:
     enabled: true
   jwt:
-    secret: "FactoryFlowLocalDevelopmentOnlySecretKeyMustBeAtLeast256BitsLong!"
+    secret: "${APP_JWT_SECRET}"
     access-expiration-ms: 900000
     refresh-expiration-ms: 86400000
 

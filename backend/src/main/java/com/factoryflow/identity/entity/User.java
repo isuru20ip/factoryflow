@@ -98,6 +98,14 @@ public class User {
         this.roles.remove(role);
     }
 
+    public void updateEmail(String email) {
+        this.email = email;
+    }
+
+    public void updatePassword(String passwordHash) {
+        this.passwordHash = passwordHash;
+    }
+
     @PrePersist
     protected void onCreate() {
         Instant now = Instant.now();

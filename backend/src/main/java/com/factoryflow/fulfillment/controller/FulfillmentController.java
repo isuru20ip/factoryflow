@@ -6,6 +6,7 @@ import com.factoryflow.fulfillment.dto.FulfillmentOrderResponse;
 import com.factoryflow.fulfillment.dto.FulfillmentQueueItem;
 import com.factoryflow.fulfillment.service.FulfillmentService;
 import com.factoryflow.order.entity.OrderStatus;
+import com.factoryflow.security.SecurityRoles;
 import jakarta.validation.Valid;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
@@ -31,7 +32,7 @@ public class FulfillmentController {
     }
 
     @PostMapping("/{orderId}/pack")
-    @PreAuthorize("hasAnyRole('WAREHOUSE', 'OWNER')")
+    @PreAuthorize(SecurityRoles.IS_WAREHOUSE_STAFF)
     public FulfillmentOrderResponse pack(
             @PathVariable UUID orderId,
             Authentication authentication
@@ -40,7 +41,7 @@ public class FulfillmentController {
     }
 
     @PostMapping("/{orderId}/dispatch")
-    @PreAuthorize("hasAnyRole('WAREHOUSE', 'OWNER')")
+    @PreAuthorize(SecurityRoles.IS_WAREHOUSE_STAFF)
     public FulfillmentOrderResponse dispatch(
             @PathVariable UUID orderId,
             @Valid @RequestBody DispatchOrderRequest request,
@@ -50,7 +51,7 @@ public class FulfillmentController {
     }
 
     @PostMapping("/{orderId}/in-transit")
-    @PreAuthorize("hasAnyRole('DELIVERY', 'OWNER')")
+    @PreAuthorize(SecurityRoles.IS_DELIVERY_STAFF)
     public FulfillmentOrderResponse markInTransit(
             @PathVariable UUID orderId,
             Authentication authentication
@@ -59,7 +60,7 @@ public class FulfillmentController {
     }
 
     @PostMapping("/{orderId}/deliver")
-    @PreAuthorize("hasAnyRole('DELIVERY', 'OWNER')")
+    @PreAuthorize(SecurityRoles.IS_DELIVERY_STAFF)
     public FulfillmentOrderResponse deliver(
             @PathVariable UUID orderId,
             @Valid @RequestBody DeliverOrderRequest request,
@@ -69,13 +70,13 @@ public class FulfillmentController {
     }
 
     @GetMapping
-    @PreAuthorize("hasAnyRole('WAREHOUSE', 'DELIVERY', 'MANAGER', 'OWNER')")
+    @PreAuthorize(SecurityRoles.IS_FULFILLMENT_STAFF)
     public List<FulfillmentQueueItem> queue(@RequestParam OrderStatus status) {
         return fulfillmentService.getQueue(status);
     }
 
     @GetMapping("/{orderId}")
-    @PreAuthorize("hasAnyRole('WAREHOUSE', 'DELIVERY', 'MANAGER', 'OWNER')")
+    @PreAuthorize(SecurityRoles.IS_FULFILLMENT_STAFF)
     public FulfillmentOrderResponse get(
             @PathVariable UUID orderId,
             Authentication authentication

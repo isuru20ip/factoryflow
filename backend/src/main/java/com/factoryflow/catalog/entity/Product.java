@@ -20,6 +20,9 @@ public class Product extends BaseAuditableEntity {
     @Column(columnDefinition = "TEXT")
     private String description;
 
+    @Column(name = "image_url", length = 2048)
+    private String imageUrl;
+
     @Column(nullable = false)
     private boolean active;
 
@@ -27,16 +30,17 @@ public class Product extends BaseAuditableEntity {
         super();
     }
 
-    private Product(UUID id, String sku, String name, String description) {
+    private Product(UUID id, String sku, String name, String description, String imageUrl) {
         super(id);
         this.sku = sku;
         this.name = name;
         this.description = description;
+        this.imageUrl = imageUrl;
         this.active = true;
     }
 
-    public static Product create(String sku, String name, String description) {
-        return new Product(UUID.randomUUID(), sku, name, description);
+    public static Product create(String sku, String name, String description, String imageUrl) {
+        return new Product(UUID.randomUUID(), sku, name, description, imageUrl);
     }
 
     public String getSku() {
@@ -47,11 +51,31 @@ public class Product extends BaseAuditableEntity {
         return name;
     }
 
+    public void setName(String name) {
+        this.name = name;
+    }
+
     public String getDescription() {
         return description;
     }
 
+    public void setDescription(String description) {
+        this.description = description;
+    }
+
+    public String getImageUrl() {
+        return imageUrl;
+    }
+
+    public void setImageUrl(String imageUrl) {
+        this.imageUrl = imageUrl;
+    }
+
     public boolean isActive() {
         return active;
+    }
+
+    public void setActive(boolean active) {
+        this.active = active;
     }
 }

@@ -87,6 +87,18 @@ public class CreditLine extends BaseAuditableEntity {
         this.creditUsedMinor += amountMinor;
     }
 
+    public void forceReserve(long amountMinor) {
+        if (amountMinor <= 0) {
+            throw new BadRequestException("Credit reservation amount must be positive.");
+        }
+
+        if (!active) {
+            throw new InsufficientCreditException("Credit line is inactive.");
+        }
+
+        this.creditUsedMinor += amountMinor;
+    }
+
     public void release(long amountMinor) {
         if (amountMinor <= 0) {
             throw new BadRequestException("Credit release amount must be positive.");

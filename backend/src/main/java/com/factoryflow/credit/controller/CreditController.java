@@ -4,6 +4,7 @@ import com.factoryflow.credit.dto.CreditRequestResponse;
 import com.factoryflow.credit.dto.CreateCreditRequestRequest;
 import com.factoryflow.credit.service.CreditService;
 import jakarta.validation.Valid;
+import com.factoryflow.security.SecurityRoles;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
@@ -31,7 +32,7 @@ public class CreditController {
     }
 
     @PostMapping
-    @PreAuthorize("hasAnyRole('BUYER_LOCAL', 'BUYER_OVERSEAS')")
+    @PreAuthorize(SecurityRoles.IS_BUYER)
     @ResponseStatus(HttpStatus.CREATED)
     public CreditRequestResponse create(
             @Valid @RequestBody CreateCreditRequestRequest request,
@@ -41,7 +42,7 @@ public class CreditController {
     }
 
     @PostMapping("/{creditRequestId}/approve")
-    @PreAuthorize("hasAnyRole('MANAGER', 'OWNER')")
+    @PreAuthorize(SecurityRoles.IS_STAFF)
     public CreditRequestResponse approve(
             @PathVariable UUID creditRequestId,
             Authentication authentication
@@ -50,7 +51,7 @@ public class CreditController {
     }
 
     @PostMapping("/{creditRequestId}/reject")
-    @PreAuthorize("hasAnyRole('MANAGER', 'OWNER')")
+    @PreAuthorize(SecurityRoles.IS_STAFF)
     public CreditRequestResponse reject(
             @PathVariable UUID creditRequestId,
             Authentication authentication
@@ -59,7 +60,7 @@ public class CreditController {
     }
 
     @GetMapping
-    @PreAuthorize("hasAnyRole('MANAGER', 'OWNER')")
+    @PreAuthorize(SecurityRoles.IS_STAFF)
     public List<CreditRequestResponse> list(
             @RequestParam(defaultValue = "PENDING") CreditRequestStatus status,
             Authentication authentication

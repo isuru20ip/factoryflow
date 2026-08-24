@@ -7,6 +7,7 @@ import com.factoryflow.identity.dto.LoginRequest;
 import com.factoryflow.identity.dto.RefreshRequest;
 import com.factoryflow.identity.dto.RegisterRequest;
 import com.factoryflow.identity.dto.TokenResponse;
+import com.factoryflow.identity.dto.UpdateMeRequest;
 import com.factoryflow.identity.dto.UserResponse;
 import com.factoryflow.identity.entity.Role;
 import com.factoryflow.identity.entity.User;
@@ -124,6 +125,53 @@ public class AuthServiceImpl implements AuthService {
                         .collect(Collectors.toSet()),
                 user.isActive(),
                 user.getCreatedAt()
+        );
+    }
+
+    @Override
+    public UserResponse updateMe(String username, UpdateMeRequest request) {
+        User user = userRepository.findByUsername(username)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found."));
+
+        // Verify current password
+        if (!passwordEncoder.matches(request.currentPassword(), user.getPasswordHash())) {
+            throw new UnauthorizedException("Current password is incorrect.");
+        }
+
+        boolean updated = false;
+
+        if (request.email() != null && !request.email().isBlank()) {
+            String newEmail = normalize(request.email());
+            if (!newEmail.equals(user.getEmail())) {
+                if (userRepository.existsByEmail(newEmail)) {
+                    throw new ConflictException("Email is already registered.");
+                }
+                user.updateEmail(newEmail);
+                updated = true;
+            }
+        }
+
+        if (request.newPassword() != null && !request.newPassword().isBlank()) {
+            user.updatePassword(passwordEncoder.encode(request.newPassword()));
+            updated = true;
+        }
+
+        if (!updated) {
+            throw new com.factoryflow.exception.BadRequestException("No changes provided.");
+        }
+
+        User savedUser = userRepository.save(user);
+
+        return new UserResponse(
+                savedUser.getId(),
+                savedUser.getUsername(),
+                savedUser.getEmail(),
+                savedUser.getRoles()
+                        .stream()
+                        .map(role -> role.getName().name())
+                        .collect(Collectors.toSet()),
+                savedUser.isActive(),
+                savedUser.getCreatedAt()
         );
     }
 
